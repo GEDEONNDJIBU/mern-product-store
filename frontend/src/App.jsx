@@ -9,7 +9,9 @@ function App() {
   const [error, setError] = useState('');
   const [editingId, setEditingId] = useState(null);
 
-  const API = 'http://localhost:5000/api/products';
+  const API = import.meta.env.DEV
+  ? 'http://localhost:5000/api/products'
+  : '/api/products';
 
   const fetchProducts = async () => {
     try {
