@@ -23,9 +23,21 @@ header {
     border-bottom: 2px solid #a3d977;
 }
 
-h1, h2, h3 {
+h1 {
     font-family: Tahoma, sans-serif;
+    color: #a3d977;
 }
+
+h2 {
+    font-family: Tahoma, sans-serif;
+    color: #a3d977;
+}
+
+h3 {
+    font-family: Tahoma, sans-serif;
+    color: #a3d977;
+}
+
 
 nav {
     margin-top: 20px;
@@ -58,10 +70,6 @@ main {
     border: 1px solid #a3d977;
     max-width: 500px;
     margin: 0 auto;
-}
-
-h2, h3 {
-    color: #a3d977;
 }
 
 form {
