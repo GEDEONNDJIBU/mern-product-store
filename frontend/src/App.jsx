@@ -2,205 +2,169 @@ import { useState, useEffect } from 'react';
 import './App.css';
 
 function App() {
-  const [products, setProducts] = useState([]);
-  const [name, setName] = useState('');
-  const [price, setPrice] = useState('');
-  const [image, setImage] = useState('');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [authenticated, setAuthenticated] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [editingId, setEditingId] = useState(null);
-
-  const API = import.meta.env.DEV
-  ? 'http://localhost:5000/api/products'
-  : '/api/products';
-
-  const fetchProducts = async () => {
-    try {
-      const response = await fetch(API);
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error('Unable to load products');
-      }
-
-      setProducts(result.data);
-    } catch (err) {
-      setError(err.message);
-    }
-  };
 
   useEffect(() => {
-    fetchProducts();
+    fetch('/api/auth')
+      .then((response) => response.json())
+      .then((data) => {
+        setAuthenticated(data.authenticated);
+      })
+      .catch(() => {
+        setError('Unable to connect to the server.');
+      })
+      .finally(() => {
+        setLoading(false);
+      });
   }, []);
 
-  const resetForm = () => {
-    setName('');
-    setPrice('');
-    setImage('');
-    setEditingId(null);
-  };
-
-  const saveProduct = async (e) => {
+  const login = async (e) => {
     e.preventDefault();
     setError('');
 
     try {
-      const response = await fetch(
-        editingId ? `${API}/${editingId}` : API,
-        {
-          method: editingId ? 'PUT' : 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            name,
-            price: Number(price),
-            image
-          })
-        }
-      );
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          username,
+          password
+        })
+      });
 
-      const result = await response.json();
+      const data = await response.json();
 
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || 'Unable to save product'
-        );
+      if (!response.ok) {
+        throw new Error(data.message);
       }
 
-      resetForm();
-      fetchProducts();
+      setAuthenticated(true);
+      setPassword('');
     } catch (err) {
       setError(err.message);
     }
   };
 
-  const editProduct = (product) => {
-    setEditingId(product._id);
-    setName(product.name);
-    setPrice(product.price);
-    setImage(product.image);
-    setError('');
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
-  };
-
-  const deleteProduct = async (id) => {
-    if (!window.confirm('Delete this product?')) {
-      return;
-    }
-
-    setError('');
-
+  const logout = async () => {
     try {
-      const response = await fetch(`${API}/${id}`, {
-        method: 'DELETE'
+      const response = await fetch('/api/logout', {
+        method: 'POST'
       });
 
-      const result = await response.json();
-
-      if (!response.ok || !result.success) {
-        throw new Error(
-          result.message || 'Unable to delete product'
-        );
+      if (!response.ok) {
+        throw new Error('Unable to log out.');
       }
 
-      if (editingId === id) {
-        resetForm();
-      }
-
-      fetchProducts();
+      setAuthenticated(false);
+      setUsername('');
+      setPassword('');
+      setError('');
     } catch (err) {
       setError(err.message);
     }
   };
 
   return (
-    <div className="store">
-      <h1>Product Store</h1>
-      <p>Welcome to my MERN Product Store.</p>
-      <a href="https://gedeonndjibu.github.io/web215/" className="back-home">Backt to WEB215</a>
+    <div className="soccer-app">
+      <header>
+        <h1>Golden Nighthawk Soccer Manager</h1>
+        <p>Manage Players and Teams</p>
 
-      <h2>
-        {editingId ? 'Edit Product' : 'Create a Product'}
-      </h2>
+        <nav>
+          <a href="https://gedeonndjibu.github.io/web215/">
+            Back to WEB215
+          </a>
+        </nav>
+      </header>
 
-      <form onSubmit={saveProduct}>
-        <input
-          type="text"
-          placeholder="Product Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
+      <main>
+        {loading ? (
+          <p>Loading...</p>
+        ) : authenticated ? (
+          <section className="dashboard">
+            <h2>Dashboard</h2>
 
-        <input
-          type="number"
-          placeholder="Price"
-          value={price}
-          onChange={(e) => setPrice(e.target.value)}
-          min="0"
-          step="0.01"
-          required
-        />
+            <p>You're Logged In!</p>
 
-        <input
-          type="url"
-          placeholder="Image URL"
-          value={image}
-          onChange={(e) => setImage(e.target.value)}
-          required
-        />
+            <p>
+              Welcome to Golden Nighthawk Soccer Manager.
+            </p>
 
-        <button type="submit">
-          {editingId ? 'Save Changes' : 'Add Product'}
-        </button>
+            <h3>Player Management</h3>
+            <p>Coming soon.</p>
 
-        {editingId && (
-          <button type="button" onClick={resetForm}>
-            Cancel
-          </button>
+            <h3>Team Management</h3>
+            <p>Coming soon.</p>
+
+            <button onClick={logout}>
+              Log Out
+            </button>
+          </section>
+        ) : (
+          <section className="login-card">
+            <h2>Login</h2>
+
+            <p>Please log in to access the application.</p>
+
+            <form onSubmit={login}>
+              <label htmlFor="username">
+                Username
+              </label>
+
+              <input
+                id="username"
+                type="text"
+                value={username}
+                onChange={(e) =>
+                  setUsername(e.target.value)
+                }
+                autoComplete="username"
+                required
+              />
+
+              <label htmlFor="password">
+                Password
+              </label>
+
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) =>
+                  setPassword(e.target.value)
+                }
+                autoComplete="current-password"
+                required
+              />
+
+              <button type="submit">
+                Log In
+              </button>
+            </form>
+          </section>
         )}
-      </form>
 
-      {error && <p style={{ color: 'red' }}>{error}</p>}
+        {error && (
+          <p className="error" role="alert">
+            {error}
+          </p>
+        )}
+      </main>
 
-      <h2>Available Products</h2>
-
-      {products.length === 0 && (
-        <p>No products available.</p>
-      )}
-
-      <div className="product-grid">
-        {products.map((product) => (
-          <div className="product-card" key={product._id}>
-            <img
-              src={product.image}
-              alt={product.name}
-              width="150"
-            />
-
-            <h3>{product.name}</h3>
-
-            <p>${Number(product.price).toFixed(2)}</p>
-
-            <button onClick={() => editProduct(product)}>
-              Edit
-            </button>
-
-            <button
-              onClick={() => deleteProduct(product._id)}
-            >
-              Delete
-            </button>
-          </div>
-        ))}
-      </div>
+      <footer>
+        <p>Designed by Golden Nighthawk Designs</p>
+        <p>
+          <em>Soaring Toward Excellence</em>
+        </p>
+      </footer>
     </div>
   );
 }
 
 export default App;
-
