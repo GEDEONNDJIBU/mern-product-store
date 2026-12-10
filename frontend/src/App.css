@@ -131,3 +131,38 @@ footer {
         padding: 15px;
     }
 }
+/* Player management table */
+.dashboard {
+    width: 90%;
+    max-width: 900px;
+    box-sizing: border-box;
+}
+
+.table-container {
+    width: 100%;
+    overflow-x: auto;
+    margin: 20px 0;
+}
+
+.players-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.players-table th {
+    background-color: #2b1d14;
+    color: #a3d977;
+    padding: 12px;
+    border: 1px solid #a3d977;
+}
+
+.players-table td {
+    padding: 12px;
+    border: 1px solid #a3d977;
+    text-align: center;
+}
+
+.players-table tbody tr:hover {
+    background-color: #2b1d14;
+}
