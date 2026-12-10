@@ -121,6 +121,7 @@ function App() {
     <div className="store">
       <h1>Product Store</h1>
       <p>Welcome to my MERN Product Store.</p>
+      <a href="https://gedeonndjibu.github.io/web215/" className="back-home">Backt to WEB215</a>
 
       <h2>
         {editingId ? 'Edit Product' : 'Create a Product'}
