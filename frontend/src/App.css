@@ -56,6 +56,13 @@ nav a {
     font-weight: bold;
 }
 
+nav a:visited,
+nav a:hover,
+nav a:focus {
+    color: #121212;
+}
+
+
 main {
     width: 90%;
     max-width: 1000px;
