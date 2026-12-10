@@ -148,3 +148,17 @@ form button {
         grid-template-columns: 1fr;
     }
 }
+.back-home {
+    display: inline-block;
+    background-color: #1e293b;
+    color: white;
+    padding: 10px 20px;
+    border-radius: 5px;
+    text-decoration: none;
+    margin: 15px 0;
+}
+
+.back-home:hover {
+    background-color: #334155;
+    color: white;
+}
