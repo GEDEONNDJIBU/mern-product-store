@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import session from "express-session";
+import mongoose from "mongoose";
 import path from "path";
 
 const app = express();
@@ -79,6 +80,32 @@ app.get("/api/dashboard", (req, res) => {
     });
 });
 
+// Retrieve players from MongoDB
+app.get("/api/players", async (req, res) => {
+    if (!req.session.user) {
+        return res.status(401).json({
+            message: "Please log in first"
+        });
+    }
+
+    try {
+        const players = await mongoose.connection.db
+            .collection("players")
+            .find({})
+            .toArray();
+
+        res.json({
+            success: true,
+            data: players
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: "Unable to retrieve players"
+        });
+    }
+});
+
 // Logout
 app.post("/api/logout", (req, res) => {
     req.session.destroy((error) => {
@@ -89,7 +116,9 @@ app.post("/api/logout", (req, res) => {
         }
 
         res.clearCookie("connect.sid");
-        res.json({ message: "Logged out successfully" });
+        res.json({
+            message: "Logged out successfully"
+        });
     });
 });
 
@@ -104,6 +133,18 @@ app.get(/.*/, (req, res) => {
     );
 });
 
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
+// Connect to MongoDB
+mongoose.connect(process.env.MONGO_URI, {
+    dbName: "soccer_manager"
+})
+    .then(() => {
+        console.log("MongoDB connected successfully");
+
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+    })
+    .catch((error) => {
+        console.error("MongoDB connection failed:", error.message);
+        process.exit(1);
+    });
