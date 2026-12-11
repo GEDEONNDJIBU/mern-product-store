@@ -13,6 +13,7 @@ function App() {
   const [playersLoading, setPlayersLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [search, setSearch] = useState('');
 
   const [name, setName] = useState('');
   const [position, setPosition] = useState('');
@@ -85,6 +86,12 @@ function App() {
     e.preventDefault();
     setError('');
     setSuccess('');
+
+    if (!name.trim() || !team.trim()) {
+      setError('Player name and team are required.');
+      return;
+    }
+
     setSaving(true);
 
     try {
@@ -134,6 +141,8 @@ function App() {
       }
 
       resetForm();
+      setSearch('');
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -196,6 +205,7 @@ function App() {
       }
 
       setSuccess('Player deleted successfully!');
+
     } catch (err) {
       setError(err.message);
     } finally {
@@ -229,6 +239,8 @@ function App() {
 
       setAuthenticated(true);
       setPassword('');
+      setSuccess('Login successful!');
+
     } catch (err) {
       setError(err.message);
     }
@@ -236,6 +248,8 @@ function App() {
 
   // Logout
   const logout = async () => {
+    setError('');
+
     try {
       const response = await fetch('/api/logout', {
         method: 'POST'
@@ -249,13 +263,28 @@ function App() {
       setUsername('');
       setPassword('');
       setPlayers([]);
-      setError('');
-      setSuccess('');
+      setSearch('');
+      setSuccess('You have successfully logged out.');
       resetForm();
+
     } catch (err) {
       setError(err.message);
     }
   };
+
+  // Search players
+  const filteredPlayers = players.filter(player =>
+    [
+      player.name,
+      player.position,
+      player.number,
+      player.team
+    ].some(value =>
+      String(value ?? '')
+        .toLowerCase()
+        .includes(search.trim().toLowerCase())
+    )
+  );
 
   return (
     <div className="soccer-app">
@@ -281,7 +310,13 @@ function App() {
 
             <p>
               Welcome to Golden Nighthawk Soccer Manager.
+              Manage your soccer players below.
             </p>
+
+            <div className="dashboard-summary">
+              <h3>Total Players</h3>
+              <p>{players.length}</p>
+            </div>
 
             <h3>
               {editingId
@@ -395,25 +430,57 @@ function App() {
 
             <h3>Player Management</h3>
 
+            <div className="player-search">
+              <label htmlFor="search">
+                Search Players
+              </label>
+
+              <input
+                id="search"
+                type="search"
+                placeholder="Search by name, position, number or team"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+              />
+
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch('')}
+                >
+                  Clear Search
+                </button>
+              )}
+
+              <p aria-live="polite">
+                Showing {filteredPlayers.length} of{' '}
+                {players.length} players
+              </p>
+            </div>
+
             {playersLoading ? (
               <p>Loading players...</p>
-            ) : players.length === 0 ? (
-              <p>No players available.</p>
+            ) : filteredPlayers.length === 0 ? (
+              <p>
+                {players.length === 0
+                  ? 'No players available.'
+                  : 'No matching players found.'}
+              </p>
             ) : (
               <div className="table-container">
                 <table className="players-table">
                   <thead>
                     <tr>
-                      <th>Player Name</th>
-                      <th>Position</th>
-                      <th>Number</th>
-                      <th>Team</th>
-                      <th>Actions</th>
+                      <th scope="col">Player Name</th>
+                      <th scope="col">Position</th>
+                      <th scope="col">Number</th>
+                      <th scope="col">Team</th>
+                      <th scope="col">Actions</th>
                     </tr>
                   </thead>
 
                   <tbody>
-                    {players.map(player => (
+                    {filteredPlayers.map(player => (
                       <tr key={player._id}>
                         <td>{player.name}</td>
                         <td>{player.position}</td>
@@ -426,6 +493,7 @@ function App() {
                               className="edit-button"
                               onClick={() => editPlayer(player)}
                               disabled={saving}
+                              aria-label={`Edit ${player.name}`}
                             >
                               Edit
                             </button>
@@ -436,6 +504,7 @@ function App() {
                                 deletePlayer(player._id)
                               }
                               disabled={saving}
+                              aria-label={`Delete ${player.name}`}
                             >
                               Delete
                             </button>
@@ -450,9 +519,6 @@ function App() {
 
             <p>Total Players: {players.length}</p>
 
-            <h3>Team Management</h3>
-            <p>Coming soon.</p>
-
             <button
               onClick={logout}
               disabled={saving}
@@ -465,6 +531,12 @@ function App() {
             <h2>Login</h2>
 
             <p>Please log in to access the application.</p>
+
+            {success && (
+              <p className="success" role="status">
+                {success}
+              </p>
+            )}
 
             <form onSubmit={login}>
               <label htmlFor="username">
