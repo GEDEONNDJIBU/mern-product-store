@@ -224,3 +224,66 @@ footer {
     font-weight: bold;
 }
 
+/* Player action buttons */
+
+.action-buttons {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.action-buttons .edit-button {
+    background-color: #a3d977;
+    color: #121212;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.action-buttons .edit-button:hover {
+    background-color: #8bc45e;
+}
+
+.action-buttons .delete-button {
+    background-color: #a32929;
+    color: #ffffff;
+    border: none;
+    padding: 8px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+}
+
+.action-buttons .delete-button:hover {
+    background-color: #801f1f;
+}
+
+.player-form .cancel-button {
+    background-color: #2b1d14;
+    color: #a3d977;
+    border: 1px solid #a3d977;
+}
+
+.player-form .cancel-button:hover {
+    background-color: #403024;
+}
+
+.action-buttons button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .action-buttons {
+        flex-direction: column;
+    }
+
+    .players-table {
+        font-size: 12px;
+    }
+}
+
+
