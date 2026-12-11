@@ -286,4 +286,110 @@ footer {
     }
 }
 
+/* Final dashboard improvements */
+
+.dashboard-summary {
+    max-width: 250px;
+    margin: 25px auto;
+    padding: 20px;
+    background-color: #2b1d14;
+    border: 1px solid #a3d977;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.dashboard-summary h3 {
+    margin: 0;
+    color: #a3d977;
+}
+
+.dashboard-summary p {
+    font-size: 36px;
+    font-weight: bold;
+    color: #a3d977;
+    margin: 10px 0 0;
+}
+
+/* Player search */
+
+.player-search {
+    max-width: 500px;
+    margin: 20px auto;
+    text-align: left;
+}
+
+.player-search label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+    color: #a3d977;
+}
+
+.player-search input {
+    width: 100%;
+    padding: 12px;
+    background-color: #1c1917;
+    color: #a3d977;
+    border: 1px solid #a3d977;
+    border-radius: 6px;
+    box-sizing: border-box;
+    font: inherit;
+}
+
+.player-search button {
+    margin-top: 10px;
+}
+
+.player-search p {
+    font-size: 14px;
+    text-align: center;
+}
+
+/* Keyboard accessibility */
+
+.soccer-app input:focus-visible,
+.soccer-app select:focus-visible,
+.soccer-app button:focus-visible,
+.soccer-app a:focus-visible {
+    outline: 2px solid #a3d977;
+    outline-offset: 4px;
+}
+
+/* Mobile responsiveness */
+
+@media (max-width: 600px) {
+    .dashboard {
+        width: 95%;
+        padding: 15px;
+        box-sizing: border-box;
+    }
+
+    .player-form {
+        width: 100%;
+        padding: 15px;
+    }
+
+    .player-search {
+        width: 100%;
+    }
+
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .players-table {
+        min-width: 550px;
+        font-size: 12px;
+    }
+
+    .dashboard-summary {
+        max-width: 180px;
+    }
+
+    .soccer-app header h1 {
+        font-size: 24px;
+    }
+}
+
+
 
