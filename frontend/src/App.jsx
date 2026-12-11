@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import './App.css';
 
@@ -7,8 +8,15 @@ function App() {
   const [authenticated, setAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [players, setPlayers] = useState([]);
   const [playersLoading, setPlayersLoading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const [name, setName] = useState('');
+  const [position, setPosition] = useState('');
+  const [number, setNumber] = useState('');
+  const [team, setTeam] = useState('');
 
   useEffect(() => {
     fetch('/api/auth')
@@ -24,7 +32,7 @@ function App() {
       });
   }, []);
 
-  // Retrieve players after authentication
+  // Retrieve players
   useEffect(() => {
     if (!authenticated) {
       return;
@@ -61,9 +69,58 @@ function App() {
     };
   }, [authenticated]);
 
+  // Create a new player
+  const addPlayer = async (e) => {
+    e.preventDefault();
+    setError('');
+    setSuccess('');
+    setSaving(true);
+
+    try {
+      const response = await fetch('/api/players', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          position,
+          number: Number(number),
+          team: team.trim()
+        })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || 'Unable to add player.'
+        );
+      }
+
+      setPlayers((previousPlayers) => [
+        ...previousPlayers,
+        data.data
+      ]);
+
+      setName('');
+      setPosition('');
+      setNumber('');
+      setTeam('');
+
+      setSuccess('Player added successfully!');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Login
   const login = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
 
     try {
       const response = await fetch('/api/login', {
@@ -90,6 +147,7 @@ function App() {
     }
   };
 
+  // Logout
   const logout = async () => {
     try {
       const response = await fetch('/api/logout', {
@@ -104,7 +162,12 @@ function App() {
       setUsername('');
       setPassword('');
       setPlayers([]);
+      setName('');
+      setPosition('');
+      setNumber('');
+      setTeam('');
       setError('');
+      setSuccess('');
     } catch (err) {
       setError(err.message);
     }
@@ -135,6 +198,86 @@ function App() {
             <p>
               Welcome to Golden Nighthawk Soccer Manager.
             </p>
+
+            <h3>Add a New Player</h3>
+
+            <form
+              className="player-form"
+              onSubmit={addPlayer}
+            >
+              <label htmlFor="playerName">
+                Player Name
+              </label>
+
+              <input
+                id="playerName"
+                type="text"
+                placeholder="Enter player name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+              />
+
+              <label htmlFor="position">
+                Position
+              </label>
+
+              <select
+                id="position"
+                value={position}
+                onChange={(e) => setPosition(e.target.value)}
+                required
+              >
+                <option value="">Select Position</option>
+                <option value="Goalkeeper">Goalkeeper</option>
+                <option value="Defender">Defender</option>
+                <option value="Midfielder">Midfielder</option>
+                <option value="Winger">Winger</option>
+                <option value="Striker">Striker</option>
+              </select>
+
+              <label htmlFor="number">
+                Jersey Number
+              </label>
+
+              <input
+                id="number"
+                type="number"
+                placeholder="Enter jersey number"
+                value={number}
+                onChange={(e) => setNumber(e.target.value)}
+                min="1"
+                max="99"
+                step="1"
+                required
+              />
+
+              <label htmlFor="team">
+                Team
+              </label>
+
+              <input
+                id="team"
+                type="text"
+                placeholder="Enter team name"
+                value={team}
+                onChange={(e) => setTeam(e.target.value)}
+                required
+              />
+
+              <button
+                type="submit"
+                disabled={saving || playersLoading}
+              >
+                {saving ? 'Adding Player...' : 'Add Player'}
+              </button>
+            </form>
+
+            {success && (
+              <p className="success" role="status">
+                {success}
+              </p>
+            )}
 
             <h3>Player Management</h3>
 
@@ -173,7 +316,7 @@ function App() {
             <h3>Team Management</h3>
             <p>Coming soon.</p>
 
-            <button onClick={logout}>
+            <button onClick={logout} disabled={saving}>
               Log Out
             </button>
           </section>
