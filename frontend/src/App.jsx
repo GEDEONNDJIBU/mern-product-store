@@ -12,16 +12,18 @@ function App() {
   const [players, setPlayers] = useState([]);
   const [playersLoading, setPlayersLoading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
   const [name, setName] = useState('');
   const [position, setPosition] = useState('');
   const [number, setNumber] = useState('');
   const [team, setTeam] = useState('');
 
+  // Check authentication
   useEffect(() => {
     fetch('/api/auth')
-      .then((response) => response.json())
-      .then((data) => {
+      .then(response => response.json())
+      .then(data => {
         setAuthenticated(data.authenticated);
       })
       .catch(() => {
@@ -42,7 +44,7 @@ function App() {
     setPlayersLoading(true);
 
     fetch('/api/players')
-      .then(async (response) => {
+      .then(async response => {
         const data = await response.json();
 
         if (!response.ok || !data.success) {
@@ -53,7 +55,7 @@ function App() {
           setPlayers(data.data);
         }
       })
-      .catch((err) => {
+      .catch(err => {
         if (active) {
           setError(err.message);
         }
@@ -69,46 +71,131 @@ function App() {
     };
   }, [authenticated]);
 
-  // Create a new player
-  const addPlayer = async (e) => {
+  // Reset player form
+  const resetForm = () => {
+    setName('');
+    setPosition('');
+    setNumber('');
+    setTeam('');
+    setEditingId(null);
+  };
+
+  // Create or update a player
+  const savePlayer = async (e) => {
     e.preventDefault();
     setError('');
     setSuccess('');
     setSaving(true);
 
     try {
-      const response = await fetch('/api/players', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          name: name.trim(),
-          position,
-          number: Number(number),
-          team: team.trim()
-        })
-      });
+      const response = await fetch(
+        editingId
+          ? `/api/players/${editingId}`
+          : '/api/players',
+        {
+          method: editingId ? 'PUT' : 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            name: name.trim(),
+            position,
+            number: Number(number),
+            team: team.trim()
+          })
+        }
+      );
 
       const data = await response.json();
 
       if (!response.ok || !data.success) {
         throw new Error(
-          data.message || 'Unable to add player.'
+          data.message || 'Unable to save player.'
         );
       }
 
-      setPlayers((previousPlayers) => [
-        ...previousPlayers,
-        data.data
-      ]);
+      if (editingId) {
+        setPlayers(previousPlayers =>
+          previousPlayers.map(player =>
+            player._id === editingId
+              ? data.data
+              : player
+          )
+        );
 
-      setName('');
-      setPosition('');
-      setNumber('');
-      setTeam('');
+        setSuccess('Player updated successfully!');
+      } else {
+        setPlayers(previousPlayers => [
+          ...previousPlayers,
+          data.data
+        ]);
 
-      setSuccess('Player added successfully!');
+        setSuccess('Player added successfully!');
+      }
+
+      resetForm();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // Populate the form for editing
+  const editPlayer = (player) => {
+    setEditingId(player._id);
+    setName(player.name);
+    setPosition(player.position);
+    setNumber(player.number);
+    setTeam(player.team);
+    setError('');
+    setSuccess('');
+
+    document.getElementById('playerName')?.focus();
+
+    document.getElementById('playerForm')
+      ?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  // Delete a player
+  const deletePlayer = async (id) => {
+    if (!window.confirm(
+      'Are you sure you want to delete this player?'
+    )) {
+      return;
+    }
+
+    setError('');
+    setSuccess('');
+    setSaving(true);
+
+    try {
+      const response = await fetch(
+        `/api/players/${id}`,
+        {
+          method: 'DELETE'
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(
+          data.message || 'Unable to delete player.'
+        );
+      }
+
+      setPlayers(previousPlayers =>
+        previousPlayers.filter(
+          player => player._id !== id
+        )
+      );
+
+      if (editingId === id) {
+        resetForm();
+      }
+
+      setSuccess('Player deleted successfully!');
     } catch (err) {
       setError(err.message);
     } finally {
@@ -162,12 +249,9 @@ function App() {
       setUsername('');
       setPassword('');
       setPlayers([]);
-      setName('');
-      setPosition('');
-      setNumber('');
-      setTeam('');
       setError('');
       setSuccess('');
+      resetForm();
     } catch (err) {
       setError(err.message);
     }
@@ -199,11 +283,16 @@ function App() {
               Welcome to Golden Nighthawk Soccer Manager.
             </p>
 
-            <h3>Add a New Player</h3>
+            <h3>
+              {editingId
+                ? 'Edit Player'
+                : 'Add a New Player'}
+            </h3>
 
             <form
+              id="playerForm"
               className="player-form"
-              onSubmit={addPlayer}
+              onSubmit={savePlayer}
             >
               <label htmlFor="playerName">
                 Player Name
@@ -214,7 +303,8 @@ function App() {
                 type="text"
                 placeholder="Enter player name"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={e => setName(e.target.value)}
+                disabled={saving}
                 required
               />
 
@@ -225,7 +315,8 @@ function App() {
               <select
                 id="position"
                 value={position}
-                onChange={(e) => setPosition(e.target.value)}
+                onChange={e => setPosition(e.target.value)}
+                disabled={saving}
                 required
               >
                 <option value="">Select Position</option>
@@ -245,10 +336,11 @@ function App() {
                 type="number"
                 placeholder="Enter jersey number"
                 value={number}
-                onChange={(e) => setNumber(e.target.value)}
+                onChange={e => setNumber(e.target.value)}
                 min="1"
                 max="99"
                 step="1"
+                disabled={saving}
                 required
               />
 
@@ -261,7 +353,8 @@ function App() {
                 type="text"
                 placeholder="Enter team name"
                 value={team}
-                onChange={(e) => setTeam(e.target.value)}
+                onChange={e => setTeam(e.target.value)}
+                disabled={saving}
                 required
               />
 
@@ -269,13 +362,34 @@ function App() {
                 type="submit"
                 disabled={saving || playersLoading}
               >
-                {saving ? 'Adding Player...' : 'Add Player'}
+                {saving
+                  ? 'Processing...'
+                  : editingId
+                    ? 'Save Changes'
+                    : 'Add Player'}
               </button>
+
+              {editingId && (
+                <button
+                  type="button"
+                  className="cancel-button"
+                  onClick={resetForm}
+                  disabled={saving}
+                >
+                  Cancel
+                </button>
+              )}
             </form>
 
             {success && (
               <p className="success" role="status">
                 {success}
+              </p>
+            )}
+
+            {error && (
+              <p className="error" role="alert">
+                {error}
               </p>
             )}
 
@@ -294,16 +408,39 @@ function App() {
                       <th>Position</th>
                       <th>Number</th>
                       <th>Team</th>
+                      <th>Actions</th>
                     </tr>
                   </thead>
 
                   <tbody>
-                    {players.map((player) => (
+                    {players.map(player => (
                       <tr key={player._id}>
                         <td>{player.name}</td>
                         <td>{player.position}</td>
                         <td>{player.number}</td>
                         <td>{player.team}</td>
+
+                        <td>
+                          <div className="action-buttons">
+                            <button
+                              className="edit-button"
+                              onClick={() => editPlayer(player)}
+                              disabled={saving}
+                            >
+                              Edit
+                            </button>
+
+                            <button
+                              className="delete-button"
+                              onClick={() =>
+                                deletePlayer(player._id)
+                              }
+                              disabled={saving}
+                            >
+                              Delete
+                            </button>
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -316,7 +453,10 @@ function App() {
             <h3>Team Management</h3>
             <p>Coming soon.</p>
 
-            <button onClick={logout} disabled={saving}>
+            <button
+              onClick={logout}
+              disabled={saving}
+            >
               Log Out
             </button>
           </section>
@@ -335,7 +475,7 @@ function App() {
                 id="username"
                 type="text"
                 value={username}
-                onChange={(e) =>
+                onChange={e =>
                   setUsername(e.target.value)
                 }
                 autoComplete="username"
@@ -350,7 +490,7 @@ function App() {
                 id="password"
                 type="password"
                 value={password}
-                onChange={(e) =>
+                onChange={e =>
                   setPassword(e.target.value)
                 }
                 autoComplete="current-password"
@@ -361,13 +501,13 @@ function App() {
                 Log In
               </button>
             </form>
-          </section>
-        )}
 
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+            {error && (
+              <p className="error" role="alert">
+                {error}
+              </p>
+            )}
+          </section>
         )}
       </main>
 
