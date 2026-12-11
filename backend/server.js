@@ -3,6 +3,7 @@ import express from "express";
 import session from "express-session";
 import mongoose from "mongoose";
 import path from "path";
+import playerRoutes from "./routes/player.route.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -80,31 +81,8 @@ app.get("/api/dashboard", (req, res) => {
     });
 });
 
-// Retrieve players from MongoDB
-app.get("/api/players", async (req, res) => {
-    if (!req.session.user) {
-        return res.status(401).json({
-            message: "Please log in first"
-        });
-    }
-
-    try {
-        const players = await mongoose.connection.db
-            .collection("players")
-            .find({})
-            .toArray();
-
-        res.json({
-            success: true,
-            data: players
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Unable to retrieve players"
-        });
-    }
-});
+// Player management routes
+app.use("/api/players", playerRoutes);
 
 // Logout
 app.post("/api/logout", (req, res) => {
@@ -116,6 +94,7 @@ app.post("/api/logout", (req, res) => {
         }
 
         res.clearCookie("connect.sid");
+
         res.json({
             message: "Logged out successfully"
         });
